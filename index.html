@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="SmartRota — automatic staff shift scheduling. Generate fair weekly rotas, balance hours, optimise labour cost and resolve conflicts in one click. Bilingual, local-first, no accounts." />
+  <meta name="theme-color" content="#ffffff" />
+  <title>SmartRota — Staff Shift Scheduler</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <link rel="icon" href="assets/logo.svg" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <!-- ============ Top bar (logo lives in the corner) ============ -->
+  <header class="appbar">
+    <a class="logo" href="#" aria-label="SmartRota home">
+      <img src="assets/logo.svg" alt="" class="logo__mark" width="30" height="30" />
+      <span class="logo__type">
+        <strong>SmartRota</strong>
+        <small data-i18n="app.tagline">Shift Planner</small>
+      </span>
+    </a>
+
+    <div class="appbar__org" id="orgName">Meridian Support Center</div>
+
+    <nav class="appbar__actions">
+      <button class="btn btn--primary" id="btnGenerate" data-shortcut="G">
+        <svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M12 3v4m0 10v4M5.6 5.6l2.8 2.8m7.2 7.2 2.8 2.8M3 12h4m10 0h4M5.6 18.4l2.8-2.8m7.2-7.2 2.8-2.8"/></svg>
+        <span data-i18n="btn.generate">Auto-generate</span>
+      </button>
+      <button class="btn" id="btnFill">
+        <svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M5 12l4 4L19 6"/></svg>
+        <span data-i18n="btn.fill">Fill gaps</span>
+      </button>
+      <button class="btn" id="btnBalance">
+        <svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M12 3v18M5 8h14M5 8l-2 5a3 3 0 0 0 6 0L7 8m12 0-2 5a3 3 0 0 0 6 0l-2-5"/></svg>
+        <span data-i18n="btn.balance">Balance hours</span>
+      </button>
+      <button class="btn" id="btnOptimize">
+        <svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M4 19V5m0 14h16M8 16l3-4 3 2 5-7"/></svg>
+        <span data-i18n="btn.optimize">Optimise cost</span>
+      </button>
+      <button class="btn" id="btnResolve">
+        <svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M9 12l2 2 4-4m-2-5a9 9 0 1 0 0 14"/></svg>
+        <span data-i18n="btn.resolve">Auto-resolve</span>
+      </button>
+      <button class="btn" id="btnClear">
+        <svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M6 7h12M9 7V5h6v2m-7 0 1 12h6l1-12"/></svg>
+        <span data-i18n="btn.clear">Clear</span>
+      </button>
+      <span class="appbar__sep" aria-hidden="true"></span>
+      <button class="btn btn--quiet" id="btnExportPdf" title="Export schedule as PDF">
+        <svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6"/></svg>
+        <span data-i18n="btn.pdf">PDF</span>
+      </button>
+      <button class="btn btn--quiet" id="btnExportImg" title="Export schedule as JPG">
+        <svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M4 5h16v14H4zM4 15l4-4 4 4 3-3 5 5M9 9.5a1.2 1.2 0 1 0 0-.01"/></svg>
+        <span data-i18n="btn.jpg">JPG</span>
+      </button>
+      <button class="btn btn--quiet" id="btnPrint" title="Print schedule">
+        <svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M7 9V3h10v6M7 19H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M7 15h10v6H7z"/></svg>
+        <span data-i18n="btn.print">Print</span>
+      </button>
+      <button class="btn btn--quiet btn--lang" id="btnLang" title="Switch language" aria-label="Switch language">RU</button>
+      <button class="btn btn--quiet btn--icon" id="btnSettings" title="Settings" data-i18n-title="btn.settings" aria-label="Settings" data-i18n-aria="btn.settings">
+        <svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M4.9 4.9l2.1 2.1m10 10 2.1 2.1M19.1 4.9 17 7m-10 10-2.1 2.1"/></svg>
+      </button>
+    </nav>
+  </header>
+
+  <!-- ============ KPI strip ============ -->
+  <section class="kpis" id="kpis" aria-label="Schedule summary"></section>
+
+  <!-- ============ Work area ============ -->
+  <main class="workspace">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <section class="panel">
+        <div class="panel__head">
+          <h2 data-i18n="panel.team">Team</h2>
+          <button class="add-btn" id="btnAddEmployee" title="Add team member">
+            <svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            <span data-i18n="btn.add">Add</span>
+          </button>
+        </div>
+        <ul class="team" id="teamList"></ul>
+      </section>
+
+      <section class="panel">
+        <div class="panel__head">
+          <h2 data-i18n="panel.shifts">Shift templates</h2>
+          <button class="add-btn" id="btnAddShift" title="Add shift template">
+            <svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            <span data-i18n="btn.add">Add</span>
+          </button>
+        </div>
+        <ul class="shift-list" id="shiftList"></ul>
+        <button class="night-btn" id="btnAddNight">
+          <svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.5 6.5 0 0 0 9.8 9.8z"/></svg>
+          <span data-i18n="shift.addNight">Add night shift</span>
+        </button>
+        <div class="opendays">
+          <span class="opendays__label" data-i18n="panel.openDays">Open days</span>
+          <div class="opendays__row" id="openDays"></div>
+        </div>
+      </section>
+    </aside>
+
+    <!-- Schedule -->
+    <section class="board-wrap">
+      <div class="board-head">
+        <h2 data-i18n="board.title">Weekly schedule</h2>
+        <p class="board-head__hint" id="boardHint" data-i18n="board.hint">Generate a rota, then click any cell to adjust assignments manually.</p>
+      </div>
+      <div class="board-scroll">
+        <div class="board" id="board"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============ Analytics ============ -->
+  <section class="analytics">
+    <div class="panel panel--wide">
+      <div class="panel__head">
+        <h2 data-i18n="analytics.cost">Hours &amp; labour cost</h2>
+        <span class="muted" id="costFootnote"></span>
+      </div>
+      <div class="cost-table" id="costTable"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel__head">
+        <h2 data-i18n="analytics.validation">Validation</h2>
+        <span class="pill pill--neutral" id="issueCount">0</span>
+      </div>
+      <ul class="issues" id="issues"></ul>
+    </div>
+  </section>
+
+  <section class="analytics analytics--insights">
+    <div class="panel panel--wide">
+      <div class="panel__head">
+        <h2 data-i18n="analytics.insights">Insights</h2>
+      </div>
+      <div id="insights"></div>
+    </div>
+  </section>
+
+  <footer class="appfoot">
+    <span data-i18n="foot.text">SmartRota — local-first scheduling. Your roster never leaves this device.</span>
+  </footer>
+
+  <!-- ============ Dialogs ============ -->
+  <dialog class="modal" id="employeeModal">
+    <form method="dialog" class="modal__form" id="employeeForm" novalidate>
+      <header class="modal__head"><h3 id="empModalTitle">Add team member</h3><button class="x" value="cancel" type="submit" formnovalidate aria-label="Close">&times;</button></header>
+      <div class="modal__body">
+        <label class="field"><span data-i18n="emp.name">Name</span><input id="empName" maxlength="48" data-i18n-ph="emp.namePh" placeholder="e.g. Aigerim Sultan" /></label>
+        <div class="field-row">
+          <label class="field"><span data-i18n="emp.role">Role</span><input id="empRole" list="roleOptions" data-i18n-ph="emp.rolePh" placeholder="Operator" /><datalist id="roleOptions"></datalist></label>
+          <label class="field"><span data-i18n="emp.rate">Hourly rate</span><input id="empRate" type="number" min="0" step="50" value="1800" /></label>
+        </div>
+        <div class="field-row">
+          <label class="field"><span data-i18n="emp.target">Target hours / week</span><input id="empMin" type="number" min="0" max="60" step="2" value="16" /></label>
+          <label class="field"><span data-i18n="emp.max">Max hours / week</span><input id="empMax" type="number" min="0" max="60" step="2" value="38" /></label>
+        </div>
+        <div class="field">
+          <span data-i18n="emp.availability">Availability</span>
+          <div class="avail-grid" id="availGrid"></div>
+        </div>
+      </div>
+      <footer class="modal__foot">
+        <button type="submit" value="cancel" formnovalidate class="btn btn--quiet" data-i18n="btn.cancel">Cancel</button>
+        <button type="submit" value="save" class="btn btn--primary" data-i18n="emp.save">Save member</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog class="modal" id="shiftModal">
+    <form method="dialog" class="modal__form" id="shiftForm" novalidate>
+      <header class="modal__head"><h3 id="shiftModalTitle">Add shift template</h3><button class="x" value="cancel" type="submit" formnovalidate aria-label="Close">&times;</button></header>
+      <div class="modal__body">
+        <label class="field"><span data-i18n="sft.name">Name</span><input id="shiftName" maxlength="24" data-i18n-ph="sft.namePh" placeholder="e.g. Morning" /></label>
+        <div class="field-row">
+          <label class="field"><span data-i18n="sft.start">Start</span><input id="shiftStart" type="time" value="08:00" /></label>
+          <label class="field"><span data-i18n="sft.end">End</span><input id="shiftEnd" type="time" value="14:00" /></label>
+        </div>
+        <label class="field"><span data-i18n="sft.required">Staff required per day</span><input id="shiftReq" type="number" min="1" max="12" step="1" value="2" /></label>
+      </div>
+      <footer class="modal__foot">
+        <button type="submit" value="cancel" formnovalidate class="btn btn--quiet" data-i18n="btn.cancel">Cancel</button>
+        <button type="submit" value="delete" formnovalidate class="btn btn--danger" id="shiftDelete" data-i18n="btn.delete" hidden>Delete</button>
+        <button type="submit" value="save" class="btn btn--primary" data-i18n="sft.save">Save shift</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog class="modal" id="cellModal">
+    <form method="dialog" class="modal__form" id="cellForm" novalidate>
+      <header class="modal__head"><h3 id="cellModalTitle">Assign staff</h3><button class="x" value="cancel" type="submit" formnovalidate aria-label="Close">&times;</button></header>
+      <div class="modal__body">
+        <p class="cell-sub" id="cellSub"></p>
+        <div class="cell-req">
+          <div class="cell-req__top">
+            <label class="cell-req__label" for="cellReq" id="cellReqLabel" data-i18n="cell.reqLabel">People needed for this shift</label>
+            <button type="button" class="cell-req__reset" id="cellReqReset" data-i18n="cell.reqReset">Reset to default</button>
+          </div>
+          <div class="cell-req__controls">
+            <button type="button" class="stepper" id="cellReqMinus" aria-label="−"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
+            <input type="number" min="0" max="99" step="1" inputmode="numeric" class="cell-req__input" id="cellReq" value="2" />
+            <button type="button" class="stepper" id="cellReqPlus" aria-label="+"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+            <span class="cell-req__hint" id="cellReqHint"></span>
+          </div>
+        </div>
+        <ul class="assign-list" id="assignList"></ul>
+      </div>
+      <footer class="modal__foot">
+        <button type="submit" value="done" class="btn btn--primary" data-i18n="btn.done">Done</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog class="modal" id="settingsModal">
+    <form method="dialog" class="modal__form" id="settingsForm" novalidate>
+      <header class="modal__head"><h3 data-i18n="set.title">Settings</h3><button class="x" value="cancel" type="submit" formnovalidate aria-label="Close">&times;</button></header>
+      <div class="modal__body">
+        <label class="field"><span data-i18n="set.org">Organisation name</span><input id="setOrg" maxlength="48" /></label>
+        <div class="field-row">
+          <label class="field"><span data-i18n="set.currency">Currency</span><input id="setCurrency" maxlength="6" /></label>
+          <label class="field"><span data-i18n="set.otAfter">Overtime after (h/week)</span><input id="setOtAfter" type="number" min="0" max="80" step="1" /></label>
+        </div>
+        <div class="field-row">
+          <label class="field"><span data-i18n="set.otMult">Overtime multiplier</span><input id="setOtMult" type="number" min="1" max="3" step="0.25" /></label>
+          <label class="field"><span data-i18n="set.budget">Weekly budget (0 = off)</span><input id="setBudget" type="number" min="0" step="1000" /></label>
+        </div>
+        <div class="field">
+          <span data-i18n="set.data">Data</span>
+          <div class="data-row">
+            <button type="button" class="btn btn--quiet btn--sm" id="btnImport" data-i18n="set.import">Import JSON</button>
+            <button type="button" class="btn btn--danger btn--sm" id="btnReset" data-i18n="set.reset">Reset to sample</button>
+          </div>
+          <input type="file" id="importFile" accept="application/json" hidden />
+        </div>
+      </div>
+      <footer class="modal__foot">
+        <button type="submit" value="cancel" formnovalidate class="btn btn--quiet" data-i18n="btn.cancel">Cancel</button>
+        <button type="submit" value="save" class="btn btn--primary" data-i18n="set.save">Save settings</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
